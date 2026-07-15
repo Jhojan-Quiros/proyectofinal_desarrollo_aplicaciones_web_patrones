@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AutoPartes CR</title>
+  <link rel="stylesheet" th:href="@{/css/autopartes.css}">
+</head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div>
+<div th:replace="~{fragments :: mensajes}"></div>
+
+<div class="barra-categorias">
+  <div class="categorias-contenido">
+    <a class="categoria-enlace" th:classappend="${categoriaSeleccionada == null} ? 'activa' : ''" th:href="@{/}">Todos</a>
+    <a class="categoria-enlace" th:each="cat : ${categorias}" th:href="@{/(categoria=${cat.id}, q=${q})}"
+       th:classappend="${categoriaSeleccionada == cat.id} ? 'activa' : ''" th:text="${cat.nombre}"></a>
+  </div>
+</div>
+
+<section class="hero">
+  <div class="hero-contenido">
+    <div>
+      <h1>Repuestos exactos <span>para tu vehículo</span></h1>
+      <p>Compra, vende y filtra repuestos compatibles por marca, modelo y año.</p>
+      <div class="acciones">
+        <a class="boton-publicar" th:if="${usuario != null && usuario.esVendedor()}" th:href="@{/publicaciones}">Publicar repuesto</a>
+        <a class="boton-secundario" th:href="@{/vehiculos}">Gestionar vehículos</a>
+      </div>
+    </div>
+    <form class="panel" th:action="@{/}" method="get">
+      <h3>Filtrar por mi vehículo</h3>
+      <div class="campo">
+        <label>Vehículo registrado</label>
+        <select name="vehiculo" th:disabled="${usuario == null || usuario.vehiculos.empty}">
+          <option value="">Ver todos</option>
+          <option th:each="v : ${vehiculos}" th:value="${v.id}"
+                  th:selected="${vehiculoSeleccionado == v.id}"
+                  th:text="${v.marca + ' ' + v.modelo + ' ' + v.anio}"></option>
+        </select>
+      </div>
+      <input type="hidden" name="q" th:value="${q}">
+      <button class="boton-primario" type="submit">Buscar compatibles</button>
+      <p th:if="${usuario == null}">Inicia sesión para usar tus vehículos guardados.</p>
+    </form>
+  </div>
+</section>
+
+<main class="contenedor">
+  <div class="encabezado-seccion">
+    <h2 class="titulo-seccion">Catálogo de repuestos</h2>
+    <span th:text="${#lists.size(repuestos) + ' resultados encontrados'}"></span>
+  </div>
+  <div class="layout-tienda">
+    <aside class="filtros">
+      <form class="tarjeta" th:action="@{/}" method="get">
+        <h4>Búsqueda y categoría</h4>
+        <div class="campo"><label>Texto</label><input name="q" th:value="${q}" placeholder="Filtro, freno, alternador"></div>
+        <div class="campo">
+          <label>Categoría</label>
+          <select name="categoria">
+            <option value="">Todas</option>
+            <option th:each="cat : ${categorias}" th:value="${cat.id}" th:selected="${categoriaSeleccionada == cat.id}" th:text="${cat.nombre}"></option>
+          </select>
+        </div>
+        <button class="boton-primario" type="submit">Aplicar filtros</button>
+      </form>
+    </aside>
+
+    <section>
+      <div class="mensaje error" th:if="${#lists.isEmpty(repuestos)}">No se encontraron repuestos con ese criterio de búsqueda</div>
+      <div class="grilla-repuestos">
+        <article class="tarjeta-repuesto" th:each="repuesto : ${repuestos}">
+          <a th:href="@{/repuestos/{id}(id=${repuesto.id})}">
+            <div class="imagen-repuesto">
+              <img th:if="${!#strings.isEmpty(repuesto.imagenPrincipalUrl)}" th:src="${repuesto.imagenPrincipalUrl}" th:alt="${repuesto.nombre}">
+              <span th:text="${repuesto.categoria.nombre == 'Frenos' ? 'ABS' : repuesto.categoria.nombre == 'Eléctrico' ? '12V' : 'OEM'}"></span>
+              <span class="insignia" th:classappend="${repuesto.condicion == 'Usado'} ? 'usado' : ''" th:text="${repuesto.condicion}"></span>
+            </div>
+            <div class="cuerpo-tarjeta">
+              <div class="categoria" th:text="${repuesto.categoria.nombre}"></div>
+              <div class="nombre" th:text="${repuesto.nombre}"></div>
+              <span class="compatibilidad" th:text="${vehiculoSeleccionado != null ? 'Compatible con tu vehículo' : 'Compatibilidad disponible'}"></span>
+              <div class="precio" th:text="${'₡' + #numbers.formatDecimal(repuesto.precio, 0, 'COMMA', 0, 'POINT')}"></div>
+              <small th:text="${'Vendedor: ' + repuesto.vendedor.nombreCompleto + ' · Stock: ' + repuesto.stock}"></small>
+            </div>
+          </a>
+          <form class="cuerpo-tarjeta" th:action="@{/carrito/agregar}" method="post">
+            <input type="hidden" name="repuestoId" th:value="${repuesto.id}">
+            <input type="hidden" name="cantidad" value="1">
+            <button class="boton-primario" type="submit">Agregar al carrito</button>
+          </form>
+        </article>
+      </div>
+    </section>
+  </div>
+</main>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

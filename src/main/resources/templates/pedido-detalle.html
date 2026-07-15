@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Detalle de pedido</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor">
+  <section class="tarjeta">
+    <h2 class="titulo-seccion" th:text="${'Pedido ' + pedido.numero}">Pedido</h2>
+    <p th:text="${'Estado: ' + pedido.estado + ' · Fecha: ' + #temporals.format(pedido.fecha, 'dd/MM/yyyy HH:mm')}">Estado</p>
+    <p th:text="${'Entrega: ' + pedido.direccionEntrega + ' · Pago: ' + pedido.metodoPago}">Entrega</p>
+    <p th:if="${pedido.numeroGuia}" th:text="${'Número de guía: ' + pedido.numeroGuia}">Guía</p>
+  </section>
+  <br>
+  <table class="tabla">
+    <thead><tr><th>Repuesto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th></tr></thead>
+    <tbody>
+    <tr th:each="item : ${pedido.items}">
+      <td th:text="${item.repuesto.nombre}">Repuesto</td>
+      <td th:text="${item.cantidad}">1</td>
+      <td th:text="${'₡' + #numbers.formatDecimal(item.precioUnitario, 0, 'COMMA', 0, 'POINT')}">Precio</td>
+      <td th:text="${'₡' + #numbers.formatDecimal(item.subtotal, 0, 'COMMA', 0, 'POINT')}">Subtotal</td>
+    </tr>
+    </tbody>
+  </table>
+  <br>
+  <section class="tarjeta">
+    <h3>Historial de cambios</h3>
+    <p th:each="h : ${pedido.historial}" th:text="${h}">Historial</p>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Ingreso</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(null)}"></div>
+<div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor dos-columnas">
+  <form class="tarjeta" th:action="@{/login}" method="post">
+    <h2 class="titulo-seccion">Iniciar sesión</h2>
+    <div class="campo"><label>Correo</label><input type="email" name="correo" required></div>
+    <div class="campo"><label>Contraseña</label><input type="password" name="password" required></div>
+    <button class="boton-primario" type="submit">Ingresar</button>
+  </form>
+  <form class="tarjeta" th:action="@{/registro}" method="post">
+    <h2 class="titulo-seccion">Crear cuenta</h2>
+    <div class="campo"><label>Nombre</label><input name="nombre" required></div>
+    <div class="campo"><label>Apellido</label><input name="apellido"></div>
+    <div class="campo"><label>Correo</label><input type="email" name="correo" required placeholder="usuario@dominio.com"></div>
+    <div class="campo"><label>Contraseña</label><input type="password" name="password" minlength="8" required></div>
+    <label><input type="checkbox" name="vendedor" value="true"> También venderé repuestos</label>
+    <br><br><button class="boton-primario" type="submit">Crear cuenta</button>
+  </form>
+</main>
+</body>
+</html>

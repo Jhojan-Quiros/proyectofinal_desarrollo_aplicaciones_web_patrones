@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Carrito</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor">
+  <div class="encabezado-seccion"><h2 class="titulo-seccion">Carrito de compras</h2><a class="boton-secundario" th:href="@{/}">Seguir comprando</a></div>
+  <div class="mensaje error" th:if="${#lists.isEmpty(items)}">Tu carrito está vacío</div>
+  <div class="dos-columnas" th:if="${!#lists.isEmpty(items)}">
+    <section>
+      <table class="tabla">
+        <thead><tr><th>Repuesto</th><th>Cantidad</th><th>Subtotal</th></tr></thead>
+        <tbody>
+        <tr th:each="item : ${items}">
+          <td>
+            <strong th:text="${item.repuesto.nombre}">Repuesto</strong><br>
+            <small th:text="${'Precio unitario: ₡' + #numbers.formatDecimal(item.repuesto.precio, 0, 'COMMA', 0, 'POINT')}">Precio</small>
+          </td>
+          <td>
+            <form class="acciones" th:action="@{/carrito/actualizar}" method="post">
+              <input type="hidden" name="repuestoId" th:value="${item.repuesto.id}">
+              <input type="number" name="cantidad" min="0" th:max="${item.repuesto.stock}" th:value="${item.cantidad}" style="max-width:90px">
+              <button class="boton-secundario" type="submit">Actualizar</button>
+            </form>
+          </td>
+          <td th:text="${'₡' + #numbers.formatDecimal(item.subtotal, 0, 'COMMA', 0, 'POINT')}">Subtotal</td>
+        </tr>
+        </tbody>
+      </table>
+    </section>
+    <form class="tarjeta" th:action="@{/checkout}" method="post">
+      <h3>Proceder al pago</h3>
+      <p>Revise todos los detalles antes de confirmar.</p>
+      <h2 th:text="${'Total: ₡' + #numbers.formatDecimal(total, 0, 'COMMA', 0, 'POINT')}">Total</h2>
+      <div class="campo"><label>Dirección de entrega</label><textarea name="direccion" required></textarea></div>
+      <div class="campo"><label>Método de pago</label><select name="metodoPago"><option>Tarjeta</option><option>Transferencia</option></select></div>
+      <button class="boton-primario" type="submit" th:disabled="${usuario == null}">Confirmar pedido</button>
+      <p th:if="${usuario == null}">Debe iniciar sesión para confirmar la compra.</p>
+    </form>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Gestión de pedidos</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor">
+  <div class="encabezado-seccion"><h2 class="titulo-seccion">Pedidos recibidos</h2><a class="boton-secundario" th:href="@{/publicaciones}">Mis publicaciones</a></div>
+  <table class="tabla">
+    <thead><tr><th>Pedido</th><th>Comprador</th><th>Repuestos</th><th>Total</th><th>Estado</th><th>Actualizar</th></tr></thead>
+    <tbody>
+    <tr th:each="p : ${pedidos}">
+      <td th:text="${p.numero}">AP</td>
+      <td th:text="${p.comprador.nombreCompleto + ' · ' + p.comprador.correo}">Comprador</td>
+      <td><span th:each="item : ${p.items}" th:text="${item.repuesto.nombre + ' x' + item.cantidad + ' '}">Item</span></td>
+      <td th:text="${'₡' + #numbers.formatDecimal(p.total, 0, 'COMMA', 0, 'POINT')}">Total</td>
+      <td th:text="${p.estado}">PENDIENTE</td>
+      <td>
+        <form th:action="@{/vendedor/pedidos/{id}/estado(id=${p.id})}" method="post">
+          <div class="campo"><select name="estado"><option>PREPARANDO</option><option>ENVIADO</option><option>CANCELADO</option><option>ENTREGADO</option></select></div>
+          <div class="campo"><input name="numeroGuia" placeholder="Número de guía si se envía"></div>
+          <div class="campo"><input name="motivo" placeholder="Motivo si se cancela"></div>
+          <button class="boton-primario" type="submit">Actualizar estado</button>
+        </form>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

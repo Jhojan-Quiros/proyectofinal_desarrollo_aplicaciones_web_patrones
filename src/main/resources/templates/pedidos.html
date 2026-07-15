@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Pedidos</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor">
+  <h2 class="titulo-seccion">Historial de pedidos</h2>
+  <table class="tabla">
+    <thead><tr><th>Número</th><th>Fecha</th><th>Total</th><th>Estado</th><th>Detalle</th></tr></thead>
+    <tbody>
+    <tr th:each="p : ${pedidos}">
+      <td th:text="${p.numero}">AP-2026-0001</td>
+      <td th:text="${#temporals.format(p.fecha, 'dd/MM/yyyy HH:mm')}">Fecha</td>
+      <td th:text="${'₡' + #numbers.formatDecimal(p.total, 0, 'COMMA', 0, 'POINT')}">Total</td>
+      <td th:text="${p.estado}">PENDIENTE</td>
+      <td><a class="boton-secundario" th:href="@{/pedidos/{id}(id=${p.id})}">Ver detalle</a></td>
+    </tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

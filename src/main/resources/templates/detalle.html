@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title th:text="${repuesto.nombre}">Detalle</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor">
+  <div class="tarjeta detalle-grid">
+    <div class="galeria">
+      <img th:if="${!#strings.isEmpty(repuesto.imagenPrincipalUrl)}" th:src="${repuesto.imagenPrincipalUrl}" th:alt="${repuesto.nombre}">
+      <span th:if="${#strings.isEmpty(repuesto.imagenPrincipalUrl)}" th:text="${repuesto.categoria.nombre == 'Frenos' ? 'ABS' : 'OEM'}"></span>
+    </div>
+    <section>
+      <div class="categoria" th:text="${repuesto.categoria.nombre}"></div>
+      <h1 th:text="${repuesto.nombre}"></h1>
+      <p><strong th:text="${repuesto.condicion}"></strong> · <span th:text="${'Stock: ' + repuesto.stock}"></span></p>
+      <div class="precio" th:text="${'₡' + #numbers.formatDecimal(repuesto.precio, 0, 'COMMA', 0, 'POINT')}"></div>
+      <p class="compatibilidad" th:if="${vehiculoActivo != null && repuesto.esCompatible(vehiculoActivo)}" th:text="${'Compatible con tu ' + vehiculoActivo.marca + ' ' + vehiculoActivo.modelo + ' ' + vehiculoActivo.anio}"></p>
+      <p class="compatibilidad no-compatible" th:if="${vehiculoActivo != null && !repuesto.esCompatible(vehiculoActivo)}">No compatible con tu vehículo activo</p>
+      <p th:text="${repuesto.descripcion}"></p>
+      <h3>Vehículos compatibles</h3>
+      <p th:each="c : ${repuesto.compatibilidades}" th:text="${c.marca + ' ' + c.modelo + ' ' + c.anioDesde + '-' + c.anioHasta}"></p>
+      <form class="acciones" th:action="@{/carrito/agregar}" method="post">
+        <input type="hidden" name="repuestoId" th:value="${repuesto.id}">
+        <input type="number" name="cantidad" value="1" min="1" th:max="${repuesto.stock}" style="max-width:100px">
+        <button class="boton-primario" type="submit">Agregar al carrito</button>
+      </form>
+      <div class="tarjeta">
+        <h3>Vendedor</h3>
+        <p th:text="${repuesto.vendedor.nombreCompleto}"></p>
+        <a class="boton-secundario" th:href="@{/publicaciones}">Ver perfil público</a>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

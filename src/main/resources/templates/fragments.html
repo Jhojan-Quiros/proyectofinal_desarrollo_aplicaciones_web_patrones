@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="nav(usuario)" class="barra-navegacion">
+  <div class="navegacion-contenido">
+    <a class="logotipo" th:href="@{/}"><span class="logotipo-icono">AP</span> Auto<span>Partes</span> CR</a>
+    <form class="barra-busqueda" th:action="@{/}" method="get">
+      <input name="q" th:value="${q}" placeholder="Buscar repuestos por nombre o descripción">
+      <button type="submit">Buscar</button>
+    </form>
+    <div class="navegacion-acciones">
+      <a class="boton-nav" th:href="@{/vehiculos}">Vehículos</a>
+      <a class="boton-nav" th:href="@{/carrito}">Carrito</a>
+      <a class="boton-nav" th:href="@{/pedidos}">Mis pedidos</a>
+      <a class="boton-publicar" th:if="${usuario != null && usuario.esVendedor()}" th:href="@{/publicaciones}">Publicar</a>
+      <a class="boton-nav" th:if="${usuario == null}" th:href="@{/login}">Ingresar</a>
+      <a class="boton-nav" th:if="${usuario != null}" th:href="@{/perfil}" th:text="${usuario.nombre}">Perfil</a>
+      <form th:if="${usuario != null}" th:action="@{/logout}" method="post">
+        <button class="boton-nav" type="submit">Salir</button>
+      </form>
+    </div>
+  </div>
+</nav>
+
+<div th:fragment="mensajes">
+  <div class="mensaje ok" th:if="${ok}" th:text="${ok}"></div>
+  <div class="mensaje error" th:if="${error}" th:text="${error}"></div>
+</div>
+
+<footer th:fragment="footer" class="pie-pagina">
+  <strong>AutoPartes CR</strong> - Sistema de compra y venta de repuestos.
+</footer>
+</body>
+</html>

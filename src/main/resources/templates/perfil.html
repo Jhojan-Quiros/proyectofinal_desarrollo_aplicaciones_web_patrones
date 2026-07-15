@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Perfil</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor dos-columnas">
+  <form class="tarjeta" th:action="@{/perfil}" method="post">
+    <h2 class="titulo-seccion">Perfil personal</h2>
+    <div class="campo"><label>Nombre</label><input name="nombre" th:value="${usuario.nombre}" required></div>
+    <div class="campo"><label>Apellido</label><input name="apellido" th:value="${usuario.apellido}" required></div>
+    <div class="campo"><label>Teléfono</label><input name="telefono" th:value="${usuario.telefono}"></div>
+    <div class="campo"><label>Foto de perfil URL</label><input name="fotoUrl" th:value="${usuario.fotoUrl}"></div>
+    <button class="boton-primario" type="submit">Guardar perfil</button>
+  </form>
+  <form class="tarjeta" th:action="@{/perfil/password}" method="post">
+    <h2 class="titulo-seccion">Cambiar contraseña</h2>
+    <div class="campo"><label>Contraseña actual</label><input type="password" name="actual" required></div>
+    <div class="campo"><label>Nueva contraseña</label><input type="password" name="nueva" minlength="8" required></div>
+    <div class="campo"><label>Confirmación</label><input type="password" name="confirmacion" minlength="8" required></div>
+    <button class="boton-primario" type="submit">Cambiar contraseña</button>
+  </form>
+</main>
+</body>
+</html>
