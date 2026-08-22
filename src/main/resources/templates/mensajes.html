@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Mensajes</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor">
+  <h2 class="titulo-seccion">Bandeja de mensajes</h2>
+  <div class="mensaje error" th:if="${#lists.isEmpty(hilos)}">No tienes conversaciones todavía</div>
+  <div class="tarjeta" th:if="${!#lists.isEmpty(hilos)}" style="padding:0">
+    <a class="hilo-item" th:each="h : ${hilos}" th:href="@{/mensajes/{r}/{c}(r=${h.repuestoId}, c=${h.contraparteId})}">
+      <div class="encabezado-seccion" style="margin:0">
+        <strong th:text="${h.contraparteNombre}"></strong>
+        <span class="insignia-contador" th:if="${h.noLeidos > 0}" th:text="${h.noLeidos}"></span>
+      </div>
+      <small th:text="${'Sobre: ' + h.repuestoNombre}"></small><br>
+      <span th:text="${h.ultimoMensaje}"></span>
+    </a>
+  </div>
+</main>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

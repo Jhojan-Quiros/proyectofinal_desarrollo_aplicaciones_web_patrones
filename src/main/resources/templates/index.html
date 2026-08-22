@@ -80,16 +80,25 @@
             <div class="cuerpo-tarjeta">
               <div class="categoria" th:text="${repuesto.categoria.nombre}"></div>
               <div class="nombre" th:text="${repuesto.nombre}"></div>
-              <span class="compatibilidad" th:text="${vehiculoSeleccionado != null ? 'Compatible con tu vehículo' : 'Compatibilidad disponible'}"></span>
+              <span class="compatibilidad" th:if="${vehiculoActivo != null && repuesto.esCompatible(vehiculoActivo)}"
+                    th:text="${'Compatible con tu ' + vehiculoActivo.marca + ' ' + vehiculoActivo.modelo + ' ' + vehiculoActivo.anio}"></span>
+              <span class="compatibilidad no-compatible" th:if="${vehiculoActivo != null && !repuesto.esCompatible(vehiculoActivo)}">No compatible</span>
+              <span class="compatibilidad" th:if="${vehiculoActivo == null}">Compatibilidad disponible</span>
               <div class="precio" th:text="${'₡' + #numbers.formatDecimal(repuesto.precio, 0, 'COMMA', 0, 'POINT')}"></div>
               <small th:text="${'Vendedor: ' + repuesto.vendedor.nombreCompleto + ' · Stock: ' + repuesto.stock}"></small>
             </div>
           </a>
-          <form class="cuerpo-tarjeta" th:action="@{/carrito/agregar}" method="post">
-            <input type="hidden" name="repuestoId" th:value="${repuesto.id}">
-            <input type="hidden" name="cantidad" value="1">
-            <button class="boton-primario" type="submit">Agregar al carrito</button>
-          </form>
+          <div class="cuerpo-tarjeta acciones">
+            <form th:action="@{/carrito/agregar}" method="post" style="flex:1">
+              <input type="hidden" name="repuestoId" th:value="${repuesto.id}">
+              <input type="hidden" name="cantidad" value="1">
+              <button class="boton-primario" type="submit" style="width:100%">Agregar al carrito</button>
+            </form>
+            <form th:if="${usuario != null}" th:action="@{/repuestos/{id}/favorito(id=${repuesto.id})}" method="post">
+              <button class="boton-favorito" th:classappend="${favoritosIds != null && favoritosIds.contains(repuesto.id)} ? 'activo' : ''"
+                      type="submit" th:text="${favoritosIds != null && favoritosIds.contains(repuesto.id)} ? '♥' : '♡'"></button>
+            </form>
+          </div>
         </article>
       </div>
     </section>

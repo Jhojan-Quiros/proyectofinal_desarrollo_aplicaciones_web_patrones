@@ -6,27 +6,65 @@
 <main class="contenedor">
   <section class="tarjeta">
     <h2 class="titulo-seccion" th:text="${'Pedido ' + pedido.numero}">Pedido</h2>
-    <p th:text="${'Estado: ' + pedido.estado + ' · Fecha: ' + #temporals.format(pedido.fecha, 'dd/MM/yyyy HH:mm')}">Estado</p>
+    <p><span class="estado-badge" th:classappend="${pedido.estado}" th:text="${pedido.estado}"></span> · <span th:text="${'Fecha: ' + #temporals.format(pedido.fecha, 'dd/MM/yyyy HH:mm')}"></span></p>
     <p th:text="${'Entrega: ' + pedido.direccionEntrega + ' · Pago: ' + pedido.metodoPago}">Entrega</p>
     <p th:if="${pedido.numeroGuia}" th:text="${'Número de guía: ' + pedido.numeroGuia}">Guía</p>
+    <p th:if="${pedido.estado.name() == 'PENDIENTE' || pedido.estado.name() == 'PREPARANDO' || pedido.estado.name() == 'ENVIADO'}">Tiempo estimado de entrega: 3 a 5 días hábiles</p>
+    <p th:if="${pedido.motivoCancelacion}" th:text="${'Motivo de cancelación: ' + pedido.motivoCancelacion}"></p>
   </section>
   <br>
   <table class="tabla">
-    <thead><tr><th>Repuesto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th></tr></thead>
+    <thead><tr><th>Repuesto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th><th th:if="${pedido.estado.name() == 'ENTREGADO'}">Calificar</th></tr></thead>
     <tbody>
     <tr th:each="item : ${pedido.items}">
       <td th:text="${item.repuesto.nombre}">Repuesto</td>
       <td th:text="${item.cantidad}">1</td>
       <td th:text="${'₡' + #numbers.formatDecimal(item.precioUnitario, 0, 'COMMA', 0, 'POINT')}">Precio</td>
       <td th:text="${'₡' + #numbers.formatDecimal(item.subtotal, 0, 'COMMA', 0, 'POINT')}">Subtotal</td>
+      <td th:if="${pedido.estado.name() == 'ENTREGADO'}">
+        <span th:if="${calificados.contains(item.repuesto.id)}">✓ Calificado</span>
+        <details th:if="${!calificados.contains(item.repuesto.id)}">
+          <summary>Calificar compra</summary>
+          <form th:action="@{/pedidos/{id}/calificar(id=${pedido.id})}" method="post">
+            <input type="hidden" name="repuestoId" th:value="${item.repuesto.id}">
+            <div class="campo">
+              <label>Estrellas</label>
+              <select name="estrellas"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select>
+            </div>
+            <div class="campo"><label>Comentario (opcional)</label><textarea name="comentario" maxlength="500"></textarea></div>
+            <button class="boton-primario" type="submit">Enviar calificación</button>
+          </form>
+        </details>
+      </td>
     </tr>
     </tbody>
   </table>
+  <br>
+  <section class="tarjeta" th:if="${pedido.puedeSolicitarDevolucion()}">
+    <details>
+      <summary>Solicitar devolución</summary>
+      <form th:action="@{/pedidos/{id}/devolucion(id=${pedido.id})}" method="post">
+        <div class="campo">
+          <label>Motivo</label>
+          <select name="motivo">
+            <option>Repuesto no corresponde a la descripción</option>
+            <option>Repuesto dañado</option>
+            <option>Recibí otro repuesto</option>
+            <option>Otro</option>
+          </select>
+        </div>
+        <div class="campo"><label>Descripción</label><textarea name="descripcion" required></textarea></div>
+        <div class="campo"><label>URL de foto (opcional)</label><input name="fotoUrl" placeholder="https://..."></div>
+        <button class="boton-peligro" type="submit">Enviar solicitud</button>
+      </form>
+    </details>
+  </section>
   <br>
   <section class="tarjeta">
     <h3>Historial de cambios</h3>
     <p th:each="h : ${pedido.historial}" th:text="${h}">Historial</p>
   </section>
 </main>
+<div th:replace="~{fragments :: footer}"></div>
 </body>
 </html>

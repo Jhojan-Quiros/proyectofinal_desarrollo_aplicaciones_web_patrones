@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Administrar categorías</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor">
+  <div class="encabezado-seccion">
+    <h2 class="titulo-seccion">Categorías</h2>
+    <div class="acciones">
+      <a class="boton-secundario" th:href="@{/admin}">Panel</a>
+      <a class="boton-secundario" th:href="@{/admin/reportes}">Reportes</a>
+    </div>
+  </div>
+  <div class="dos-columnas">
+    <form class="tarjeta" th:action="@{/admin/categorias}" method="post">
+      <h3>Nueva categoría</h3>
+      <div class="campo"><label>Nombre</label><input name="nombre" required></div>
+      <div class="campo"><label>Descripción (opcional)</label><textarea name="descripcion"></textarea></div>
+      <button class="boton-primario" type="submit">Crear categoría</button>
+    </form>
+    <section>
+      <table class="tabla">
+        <thead><tr><th>Nombre</th><th>Descripción</th><th>Estado</th><th>Acción</th></tr></thead>
+        <tbody>
+        <tr th:each="cat : ${categorias}">
+          <td th:text="${cat.nombre}"></td>
+          <td th:text="${cat.descripcion}"></td>
+          <td th:text="${cat.activa ? 'Activa' : 'Inactiva'}"></td>
+          <td>
+            <form th:if="${cat.activa}" th:action="@{/admin/categorias/{id}/desactivar(id=${cat.id})}" method="post" onsubmit="return confirm('¿Desactivar esta categoría?')">
+              <button class="boton-peligro" type="submit">Desactivar</button>
+            </form>
+            <form th:if="${!cat.activa}" th:action="@{/admin/categorias/{id}/activar(id=${cat.id})}" method="post">
+              <button class="boton-secundario" type="submit">Activar</button>
+            </form>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</main>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

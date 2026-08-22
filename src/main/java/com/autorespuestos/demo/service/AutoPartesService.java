@@ -3,6 +3,7 @@ package com.autorespuestos.demo.service;
 import com.autorespuestos.demo.model.*;
 import com.autorespuestos.demo.repository.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
@@ -23,11 +24,17 @@ public class AutoPartesService {
     private final RepuestoRepository repuestoRepository;
     private final PedidoRepository pedidoRepository;
     private final FirebaseStorageService firebaseStorageService;
+    private final FavoritoRepository favoritoRepository;
+    private final NotificacionService notificacionService;
+    private final ReporteRepository reporteRepository;
+    private final PedidoItemRepository pedidoItemRepository;
 
     public AutoPartesService(UsuarioRepository usuarioRepository, RolRepository rolRepository,
                              VehiculoRepository vehiculoRepository, CategoriaRepository categoriaRepository,
                              RepuestoRepository repuestoRepository, PedidoRepository pedidoRepository,
-                             FirebaseStorageService firebaseStorageService) {
+                             FirebaseStorageService firebaseStorageService, FavoritoRepository favoritoRepository,
+                             NotificacionService notificacionService, ReporteRepository reporteRepository,
+                             PedidoItemRepository pedidoItemRepository) {
         this.usuarioRepository = usuarioRepository;
         this.rolRepository = rolRepository;
         this.vehiculoRepository = vehiculoRepository;
@@ -35,6 +42,10 @@ public class AutoPartesService {
         this.repuestoRepository = repuestoRepository;
         this.pedidoRepository = pedidoRepository;
         this.firebaseStorageService = firebaseStorageService;
+        this.favoritoRepository = favoritoRepository;
+        this.notificacionService = notificacionService;
+        this.reporteRepository = reporteRepository;
+        this.pedidoItemRepository = pedidoItemRepository;
     }
 
     public Usuario registrar(String nombre, String apellido, String correo, String password, boolean vendedor) {
@@ -113,32 +124,30 @@ public class AutoPartesService {
     }
 
     public Repuesto crearPublicacion(Long vendedorId, String nombre, String descripcion, BigDecimal precio, Long categoriaId, String condicion, int stock,
-                                     String marca, String modelo, int anioDesde, int anioHasta, MultipartFile imagen) {
+                                     String marca, String modelo, int anioDesde, int anioHasta, MultipartFile[] imagenes) {
         Usuario vendedor = obtenerUsuario(vendedorId);
         if (!vendedor.esVendedor()) throw new IllegalArgumentException("Solo un usuario vendedor puede publicar repuestos");
         validarPublicacion(nombre, descripcion, precio, stock);
+        List<MultipartFile> archivos = imagenes == null ? List.of() :
+                java.util.Arrays.stream(imagenes).filter(f -> f != null && !f.isEmpty()).toList();
+        if (archivos.isEmpty()) throw new IllegalArgumentException("Debes agregar al menos una imagen del repuesto");
+        if (archivos.size() > 10) throw new IllegalArgumentException("Puedes agregar un máximo de 10 imágenes");
         Repuesto repuesto = new Repuesto(null, nombre, descripcion, precio, obtenerCategoria(categoriaId), condicion, stock, vendedor);
         agregarCompatibilidad(repuesto, marca, modelo, anioDesde, anioHasta);
-        String imagenUrl = firebaseStorageService.subirImagen(imagen);
-        if (!imagenUrl.isBlank()) {
-            repuesto.getImagenes().add(new RepuestoImagen(repuesto, imagenUrl, 1));
+        int orden = 1;
+        for (MultipartFile archivo : archivos) {
+            String imagenUrl = firebaseStorageService.subirImagen(archivo);
+            if (!imagenUrl.isBlank()) {
+                repuesto.getImagenes().add(new RepuestoImagen(repuesto, imagenUrl, orden++));
+            }
         }
-        return repuestoRepository.save(repuesto);
-    }
-
-    public Repuesto crearPublicacion(Long vendedorId, String nombre, String descripcion, BigDecimal precio, Long categoriaId, String condicion, int stock,
-                                     String marca, String modelo, int anioDesde, int anioHasta) {
-        Usuario vendedor = obtenerUsuario(vendedorId);
-        if (!vendedor.esVendedor()) throw new IllegalArgumentException("Solo un usuario vendedor puede publicar repuestos");
-        validarPublicacion(nombre, descripcion, precio, stock);
-        Repuesto repuesto = new Repuesto(null, nombre, descripcion, precio, obtenerCategoria(categoriaId), condicion, stock, vendedor);
-        agregarCompatibilidad(repuesto, marca, modelo, anioDesde, anioHasta);
         return repuestoRepository.save(repuesto);
     }
 
     public void editarPublicacion(Long id, String nombre, String descripcion, BigDecimal precio, Long categoriaId, String condicion, int stock) {
         validarPublicacion(nombre, descripcion, precio, stock);
         Repuesto repuesto = obtenerRepuesto(id);
+        BigDecimal precioAnterior = repuesto.getPrecio();
         repuesto.setNombre(nombre);
         repuesto.setDescripcion(descripcion);
         repuesto.setPrecio(precio);
@@ -146,6 +155,26 @@ public class AutoPartesService {
         repuesto.setCondicion(condicion);
         repuesto.setStock(stock);
         repuestoRepository.save(repuesto);
+        if (precioAnterior != null && precio.compareTo(precioAnterior) < 0) {
+            notificarBajaDePrecio(repuesto, precioAnterior, precio);
+        }
+    }
+
+    public void agregarCompatibilidadAPublicacion(Long vendedorId, Long repuestoId, String marca, String modelo, int anioDesde, int anioHasta) {
+        Repuesto repuesto = obtenerRepuesto(repuestoId);
+        if (!repuesto.getVendedor().getId().equals(vendedorId)) throw new IllegalArgumentException("Esta publicación no te pertenece");
+        if (blank(marca) || blank(modelo)) throw new IllegalArgumentException("Marca y modelo son obligatorios");
+        if (anioDesde > anioHasta) throw new IllegalArgumentException("El año desde no puede ser mayor al año hasta");
+        agregarCompatibilidad(repuesto, marca, modelo, anioDesde, anioHasta);
+        repuestoRepository.save(repuesto);
+    }
+
+    private void notificarBajaDePrecio(Repuesto repuesto, BigDecimal precioAnterior, BigDecimal precioNuevo) {
+        for (Favorito favorito : favoritoRepository.findByRepuestoId(repuesto.getId())) {
+            notificacionService.crear(favorito.getUsuario(), "BAJA_PRECIO",
+                    "'" + repuesto.getNombre() + "' bajó de precio: ₡" + precioAnterior + " → ₡" + precioNuevo,
+                    "/repuestos/" + repuesto.getId());
+        }
     }
 
     public void pausarPublicacion(Long id) {
@@ -154,13 +183,29 @@ public class AutoPartesService {
         repuestoRepository.save(repuesto);
     }
 
-    public void eliminarPublicacion(Long id) {
+    // Devuelve true si la publicación se eliminó por completo; false si en vez de eso se pausó
+    // porque tiene pedidos históricos (entregados o cancelados) que necesitan conservarla.
+    @Transactional
+    public boolean eliminarPublicacion(Long id) {
         boolean conPedidosActivos = pedidoRepository.findAll().stream()
                 .filter(p -> p.getEstado() != EstadoPedido.ENTREGADO && p.getEstado() != EstadoPedido.CANCELADO)
                 .flatMap(p -> p.getItems().stream())
                 .anyMatch(item -> item.getRepuesto().getId().equals(id));
         if (conPedidosActivos) throw new IllegalArgumentException("No puedes eliminar una publicación con pedidos en curso");
-        repuestoRepository.delete(obtenerRepuesto(id));
+
+        Repuesto repuesto = obtenerRepuesto(id);
+        if (pedidoItemRepository.existsByRepuestoId(id)) {
+            // Ya fue parte de algún pedido (entregado o cancelado): no se puede borrar la fila sin
+            // romper el historial de esos pedidos, así que se pausa en lugar de eliminarse.
+            repuesto.setActiva(false);
+            repuestoRepository.save(repuesto);
+            return false;
+        }
+        // Desvincula a nivel SQL cualquier reporte que apunte a este repuesto antes de borrarlo,
+        // para evitar que Hibernate confunda una referencia ya cargada con una instancia transitoria.
+        reporteRepository.desvincularRepuesto(id);
+        repuestoRepository.delete(repuesto);
+        return true;
     }
 
     public List<Repuesto> buscarRepuestos(String texto, Long categoriaId, Long usuarioId, Long vehiculoId) {
@@ -179,6 +224,14 @@ public class AutoPartesService {
         int cantidadNueva = carrito.containsKey(repuestoId) ? carrito.get(repuestoId).getCantidad() + Math.max(cantidad, 1) : Math.max(cantidad, 1);
         if (cantidadNueva > repuesto.getStock()) throw new IllegalArgumentException("Solo hay " + repuesto.getStock() + " unidades disponibles");
         carrito.put(repuestoId, new CarritoItem(repuesto, cantidadNueva));
+        repuesto.setVecesCarrito(repuesto.getVecesCarrito() + 1);
+        repuestoRepository.save(repuesto);
+    }
+
+    public void registrarVista(Long repuestoId) {
+        Repuesto repuesto = obtenerRepuesto(repuestoId);
+        repuesto.setVistas(repuesto.getVistas() + 1);
+        repuestoRepository.save(repuesto);
     }
 
     public void actualizarCarrito(Map<Long, CarritoItem> carrito, Long repuestoId, int cantidad) {
@@ -211,9 +264,12 @@ public class AutoPartesService {
         }
 
         pedido.recalcularTotal();
-        pedido.agregarHistorial("Correo de confirmación enviado a " + comprador.getCorreo());
+        pedido.agregarHistorial("Correo de confirmación enviado a " + comprador.getCorreo() + ". Tiempo estimado de entrega: 3 a 5 días hábiles");
         Pedido guardado = pedidoRepository.save(pedido);
         carrito.clear();
+        notificacionService.crear(vendedor, "PEDIDO",
+                "Tienes un nuevo pedido " + guardado.getNumero() + " de " + comprador.getNombreCompleto(),
+                "/vendedor/pedidos");
         return guardado;
     }
 
@@ -224,8 +280,11 @@ public class AutoPartesService {
         pedido.setEstado(estado);
         pedido.setNumeroGuia(numeroGuia);
         pedido.setMotivoCancelacion(motivo);
-        pedido.agregarHistorial("Notificación enviada al comprador: " + pedido.getComprador().getCorreo());
+        pedido.agregarHistorial("Correo de notificación enviado al comprador: " + pedido.getComprador().getCorreo());
         pedidoRepository.save(pedido);
+        String mensaje = "Tu pedido " + pedido.getNumero() + " cambió de estado a " + estado;
+        if (estado == EstadoPedido.ENVIADO) mensaje += ". Número de guía: " + numeroGuia;
+        notificacionService.crear(pedido.getComprador(), "PEDIDO", mensaje, "/pedidos/" + pedido.getId());
     }
 
     public Usuario obtenerUsuario(Long id) {
@@ -238,6 +297,11 @@ public class AutoPartesService {
 
     public Vehiculo obtenerVehiculo(Long usuarioId, Long vehiculoId) {
         return vehiculoRepository.findByIdAndUsuarioId(vehiculoId, usuarioId).orElseThrow(() -> new IllegalArgumentException("Vehículo no encontrado"));
+    }
+
+    public Vehiculo obtenerVehiculoOpcional(Long usuarioId, Long vehiculoId) {
+        if (usuarioId == null || vehiculoId == null) return null;
+        return vehiculoRepository.findByIdAndUsuarioId(vehiculoId, usuarioId).orElse(null);
     }
 
     public Repuesto obtenerRepuesto(Long id) {
@@ -253,7 +317,7 @@ public class AutoPartesService {
     }
 
     public List<Categoria> listarCategorias() {
-        return categoriaRepository.findAll();
+        return categoriaRepository.findByActivaTrueOrderByNombre();
     }
 
     public List<Repuesto> listarPublicacionesVendedor(Long vendedorId) {
@@ -266,6 +330,12 @@ public class AutoPartesService {
 
     public List<Pedido> listarPedidosVendedor(Long vendedorId) {
         return pedidoRepository.findByVendedorIdOrderByFechaDesc(vendedorId);
+    }
+
+    public long contarVentasVendedor(Long vendedorId) {
+        return pedidoRepository.findByVendedorIdOrderByFechaDesc(vendedorId).stream()
+                .filter(p -> p.getEstado() == EstadoPedido.ENTREGADO)
+                .count();
     }
 
     public BigDecimal totalCarrito(Map<Long, CarritoItem> carrito) {

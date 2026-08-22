@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Notificaciones</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor">
+  <h2 class="titulo-seccion">Notificaciones</h2>
+  <div class="mensaje error" th:if="${#lists.isEmpty(notificaciones)}">No tienes notificaciones</div>
+  <div class="tarjeta" th:if="${!#lists.isEmpty(notificaciones)}" style="padding:0">
+    <div th:each="n : ${notificaciones}" th:class="${n.leida} ? 'notificacion-item' : 'notificacion-item no-leida'">
+      <div>
+        <strong th:text="${n.tipo}"></strong>
+        <p th:text="${n.mensaje}" style="margin:4px 0"></p>
+        <small th:text="${#temporals.format(n.fecha, 'dd/MM/yyyy HH:mm')}"></small>
+      </div>
+      <a class="boton-secundario" th:if="${n.enlace != null}" th:href="@{${n.enlace}}">Ver</a>
+    </div>
+  </div>
+</main>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

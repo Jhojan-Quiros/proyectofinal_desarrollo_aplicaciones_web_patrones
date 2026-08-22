@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Mi dashboard</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor">
+  <div class="encabezado-seccion"><h2 class="titulo-seccion">Mi dashboard</h2><a class="boton-secundario" th:href="@{/publicaciones}">Mis publicaciones</a></div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="valor" th:text="${'₡' + #numbers.formatDecimal(resumen.ventasDelMes, 0, 'COMMA', 0, 'POINT')}"></div><div class="etiqueta">Ventas del mes</div></div>
+    <div class="kpi"><div class="valor" th:text="${'₡' + #numbers.formatDecimal(resumen.ingresosDelMes, 0, 'COMMA', 0, 'POINT')}"></div><div class="etiqueta">Ingresos del mes</div></div>
+    <div class="kpi"><div class="valor" th:text="${resumen.publicacionesActivas}"></div><div class="etiqueta">Publicaciones activas</div></div>
+    <div class="kpi"><div class="valor" th:text="${#numbers.formatDecimal(resumen.calificacionPromedio, 1, 1) + ' ★'}"></div><div class="etiqueta">Calificación promedio</div></div>
+  </div>
+  <br>
+  <section class="tarjeta">
+    <h3>Ventas de los últimos 6 meses</h3>
+    <div class="grafico-barras">
+      <div class="barra-mes" th:each="m : ${resumen.ultimosSeisMeses}">
+        <div class="barra" th:style="|height:${m.alturaBarra}px|"></div>
+        <small th:text="${'₡' + #numbers.formatDecimal(m.total, 0, 'COMMA', 0, 'POINT')}"></small>
+        <small th:text="${m.mes}"></small>
+      </div>
+    </div>
+  </section>
+</main>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

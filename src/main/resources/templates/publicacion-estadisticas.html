@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Estadísticas de publicación</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor">
+  <div class="encabezado-seccion"><h2 class="titulo-seccion" th:text="${repuesto.nombre}"></h2><a class="boton-secundario" th:href="@{/publicaciones}">Volver</a></div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="valor" th:text="${stats.vistas}"></div><div class="etiqueta">Vistas</div></div>
+    <div class="kpi"><div class="valor" th:text="${stats.vecesCarrito}"></div><div class="etiqueta">Veces en carrito</div></div>
+    <div class="kpi"><div class="valor" th:text="${stats.vecesVendido}"></div><div class="etiqueta">Veces vendido</div></div>
+    <div class="kpi"><div class="valor" th:text="${'₡' + #numbers.formatDecimal(stats.ingresosGenerados, 0, 'COMMA', 0, 'POINT')}"></div><div class="etiqueta">Ingresos generados</div></div>
+  </div>
+</main>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

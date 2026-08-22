@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Detalle de reporte</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor dos-columnas">
+  <section class="tarjeta">
+    <div class="encabezado-seccion" style="margin-bottom:6px">
+      <h2 class="titulo-seccion">Reporte</h2>
+      <a class="boton-secundario" th:href="@{/admin/reportes}">Volver</a>
+    </div>
+    <p th:if="${reporte.repuesto != null}"><strong th:text="${'Publicación: ' + reporte.repuesto.nombre}"></strong></p>
+    <p th:if="${reporte.repuesto == null}"><strong>Publicación eliminada</strong></p>
+    <p th:if="${reporte.repuesto != null}" th:text="${'Vendedor: ' + reporte.repuesto.vendedor.nombreCompleto}"></p>
+    <p th:text="${'Motivo: ' + reporte.motivo}"></p>
+    <p th:if="${!#strings.isEmpty(reporte.descripcion)}" th:text="${'Descripción: ' + reporte.descripcion}"></p>
+    <p th:text="${'Reportado por: ' + reporte.reportante.nombreCompleto + ' · ' + #temporals.format(reporte.fecha, 'dd/MM/yyyy HH:mm')}"></p>
+    <p><span class="estado-badge" th:classappend="${reporte.estado}" th:text="${reporte.estado}"></span></p>
+    <p th:if="${reporte.resolucion}" th:text="${'Resolución: ' + reporte.resolucion}"></p>
+    <a class="boton-secundario" th:if="${reporte.repuesto != null}" th:href="@{/repuestos/{id}(id=${reporte.repuesto.id})}">Ver publicación</a>
+  </section>
+  <form class="tarjeta" th:if="${reporte.estado.name() == 'PENDIENTE' && reporte.repuesto != null}" th:action="@{/admin/reportes/{id}/resolver(id=${reporte.id})}" method="post">
+    <h3>Resolver reporte</h3>
+    <div class="campo">
+      <label>Acción</label>
+      <select name="accion">
+        <option value="DESESTIMAR">Desestimar reporte</option>
+        <option value="ADVERTIR">Advertir al vendedor</option>
+        <option value="ELIMINAR">Eliminar publicación</option>
+      </select>
+    </div>
+    <div class="campo"><label>Justificación</label><textarea name="resolucion" required></textarea></div>
+    <button class="boton-primario" type="submit">Confirmar resolución</button>
+  </form>
+</main>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

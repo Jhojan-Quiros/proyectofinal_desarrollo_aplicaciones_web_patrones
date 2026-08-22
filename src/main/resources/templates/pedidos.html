@@ -12,7 +12,7 @@
       <td th:text="${p.numero}">AP-2026-0001</td>
       <td th:text="${#temporals.format(p.fecha, 'dd/MM/yyyy HH:mm')}">Fecha</td>
       <td th:text="${'₡' + #numbers.formatDecimal(p.total, 0, 'COMMA', 0, 'POINT')}">Total</td>
-      <td th:text="${p.estado}">PENDIENTE</td>
+      <td><span class="estado-badge" th:classappend="${p.estado}" th:text="${p.estado}"></span></td>
       <td><a class="boton-secundario" th:href="@{/pedidos/{id}(id=${p.id})}">Ver detalle</a></td>
     </tr>
     </tbody>

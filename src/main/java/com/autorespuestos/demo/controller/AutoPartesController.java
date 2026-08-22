@@ -5,7 +5,13 @@ import com.autorespuestos.demo.model.EstadoPedido;
 import com.autorespuestos.demo.model.Pedido;
 import com.autorespuestos.demo.model.Usuario;
 import com.autorespuestos.demo.model.Vehiculo;
+import com.autorespuestos.demo.service.AdminService;
 import com.autorespuestos.demo.service.AutoPartesService;
+import com.autorespuestos.demo.service.DevolucionService;
+import com.autorespuestos.demo.service.FavoritoService;
+import com.autorespuestos.demo.service.MensajeService;
+import com.autorespuestos.demo.service.NotificacionService;
+import com.autorespuestos.demo.service.ResenaService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -23,9 +29,23 @@ import java.util.Map;
 @Controller
 public class AutoPartesController {
     private final AutoPartesService service;
+    private final FavoritoService favoritoService;
+    private final MensajeService mensajeService;
+    private final NotificacionService notificacionService;
+    private final ResenaService resenaService;
+    private final AdminService adminService;
+    private final DevolucionService devolucionService;
 
-    public AutoPartesController(AutoPartesService service) {
+    public AutoPartesController(AutoPartesService service, FavoritoService favoritoService, MensajeService mensajeService,
+                                NotificacionService notificacionService, ResenaService resenaService,
+                                AdminService adminService, DevolucionService devolucionService) {
         this.service = service;
+        this.favoritoService = favoritoService;
+        this.mensajeService = mensajeService;
+        this.notificacionService = notificacionService;
+        this.resenaService = resenaService;
+        this.adminService = adminService;
+        this.devolucionService = devolucionService;
     }
 
     @GetMapping("/")
@@ -36,14 +56,23 @@ public class AutoPartesController {
                          HttpSession session) {
         Usuario usuario = usuarioActual(session);
         Long usuarioId = usuario == null ? null : usuario.getId();
+        if (usuario != null && vehiculo != null) {
+            session.setAttribute("vehiculoActivoId", vehiculo);
+        }
+        Long vehiculoIndicadorId = vehiculo != null ? vehiculo : (usuario == null ? null : (Long) session.getAttribute("vehiculoActivoId"));
+        Vehiculo vehiculoActivo = service.obtenerVehiculoOpcional(usuarioId, vehiculoIndicadorId);
+
         model.addAttribute("repuestos", service.buscarRepuestos(q, categoria, usuarioId, vehiculo));
         model.addAttribute("categorias", service.listarCategorias());
         model.addAttribute("usuario", usuario);
         model.addAttribute("vehiculos", usuario == null ? java.util.List.of() : usuario.getVehiculos());
         model.addAttribute("vehiculoSeleccionado", vehiculo);
+        model.addAttribute("vehiculoActivo", vehiculoActivo);
         model.addAttribute("q", q);
         model.addAttribute("categoriaSeleccionada", categoria);
         model.addAttribute("carritoCantidad", carrito(session).values().stream().mapToInt(CarritoItem::getCantidad).sum());
+        model.addAttribute("favoritosIds", favoritoService.idsFavoritos(usuarioId));
+        agregarContadores(model, usuario);
         return "index";
     }
 
@@ -89,6 +118,7 @@ public class AutoPartesController {
     public String perfil(Model model, HttpSession session) {
         Usuario usuario = requireUsuario(session);
         model.addAttribute("usuario", usuario);
+        agregarContadores(model, usuario);
         return "perfil";
     }
 
@@ -119,7 +149,9 @@ public class AutoPartesController {
 
     @GetMapping("/vehiculos")
     public String vehiculos(Model model, HttpSession session) {
-        model.addAttribute("usuario", requireUsuario(session));
+        Usuario usuario = requireUsuario(session);
+        model.addAttribute("usuario", usuario);
+        agregarContadores(model, usuario);
         return "vehiculos";
     }
 
@@ -161,11 +193,87 @@ public class AutoPartesController {
     @GetMapping("/repuestos/{id}")
     public String detalle(@PathVariable Long id, Model model, HttpSession session) {
         Usuario usuario = usuarioActual(session);
-        Vehiculo vehiculo = usuario == null || usuario.getVehiculos().isEmpty() ? null : usuario.getVehiculos().get(0);
-        model.addAttribute("repuesto", service.obtenerRepuesto(id));
+        Long usuarioId = usuario == null ? null : usuario.getId();
+        Long vehiculoActivoId = usuario == null ? null : (Long) session.getAttribute("vehiculoActivoId");
+        Vehiculo vehiculoActivo = vehiculoActivoId != null ? service.obtenerVehiculoOpcional(usuarioId, vehiculoActivoId)
+                : (usuario == null || usuario.getVehiculos().isEmpty() ? null : usuario.getVehiculos().get(0));
+
+        service.registrarVista(id);
+        var repuesto = service.obtenerRepuesto(id);
+
+        model.addAttribute("repuesto", repuesto);
         model.addAttribute("usuario", usuario);
-        model.addAttribute("vehiculoActivo", vehiculo);
+        model.addAttribute("vehiculoActivo", vehiculoActivo);
+        model.addAttribute("esFavorito", favoritoService.estaEnFavoritos(usuarioId, id));
+        model.addAttribute("resenas", resenaService.listarPorRepuesto(id));
+        model.addAttribute("otrasPublicaciones", service.listarPublicacionesVendedor(repuesto.getVendedor().getId()).stream()
+                .filter(r -> r.isActiva() && !r.getId().equals(id)).limit(6).toList());
+        double vendedorPromedio = resenaService.promedioVendedor(repuesto.getVendedor().getId());
+        model.addAttribute("vendedorPromedio", vendedorPromedio);
+        model.addAttribute("vendedorEstrellas", Math.round((float) vendedorPromedio));
+        model.addAttribute("vendedorVentas", service.contarVentasVendedor(repuesto.getVendedor().getId()));
+        agregarContadores(model, usuario);
         return "detalle";
+    }
+
+    @GetMapping("/vendedores/{id}")
+    public String perfilVendedor(@PathVariable Long id, Model model, HttpSession session) {
+        Usuario usuario = usuarioActual(session);
+        Usuario vendedor = service.obtenerUsuario(id);
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("vendedor", vendedor);
+        double vendedorPromedio = resenaService.promedioVendedor(id);
+        model.addAttribute("vendedorPromedio", vendedorPromedio);
+        model.addAttribute("vendedorEstrellas", Math.round((float) vendedorPromedio));
+        model.addAttribute("vendedorVentas", service.contarVentasVendedor(id));
+        model.addAttribute("publicacionesActivas", service.listarPublicacionesVendedor(id).stream().filter(r -> r.isActiva()).toList());
+        agregarContadores(model, usuario);
+        return "vendedor-publico";
+    }
+
+    @PostMapping("/repuestos/{id}/favorito")
+    public String alternarFavorito(@PathVariable Long id, HttpSession session, RedirectAttributes redirect) {
+        Usuario usuario = usuarioActual(session);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+        boolean agregado = favoritoService.alternar(usuario.getId(), id);
+        redirect.addFlashAttribute("ok", agregado ? "Repuesto agregado a favoritos" : "Repuesto eliminado de favoritos");
+        return "redirect:/repuestos/" + id;
+    }
+
+    @PostMapping("/repuestos/{id}/contactar")
+    public String contactarVendedor(@PathVariable Long id, @RequestParam String mensaje, HttpSession session, RedirectAttributes redirect) {
+        Usuario usuario = usuarioActual(session);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+        try {
+            mensajeService.contactarVendedor(id, usuario.getId(), mensaje);
+            var repuesto = service.obtenerRepuesto(id);
+            redirect.addFlashAttribute("ok", "Mensaje enviado al vendedor");
+            return "redirect:/mensajes/" + id + "/" + repuesto.getVendedor().getId();
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/repuestos/" + id;
+        }
+    }
+
+    @PostMapping("/repuestos/{id}/reportar")
+    public String reportarPublicacion(@PathVariable Long id, @RequestParam String motivo,
+                                      @RequestParam(defaultValue = "") String descripcion,
+                                      HttpSession session, RedirectAttributes redirect) {
+        Usuario usuario = usuarioActual(session);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+        try {
+            adminService.reportarPublicacion(id, usuario.getId(), motivo, descripcion);
+            redirect.addFlashAttribute("ok", "Tu reporte fue enviado y será revisado");
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/repuestos/" + id;
     }
 
     @GetMapping("/publicaciones")
@@ -178,6 +286,7 @@ public class AutoPartesController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("categorias", service.listarCategorias());
         model.addAttribute("publicaciones", service.listarPublicacionesVendedor(usuario.getId()));
+        agregarContadores(model, usuario);
         return "publicaciones";
     }
 
@@ -186,10 +295,10 @@ public class AutoPartesController {
                                    @RequestParam Long categoriaId, @RequestParam String condicion, @RequestParam int stock,
                                    @RequestParam String marca, @RequestParam String modelo, @RequestParam int anioDesde,
                                    @RequestParam int anioHasta,
-                                   @RequestParam(required = false) MultipartFile imagen,
+                                   @RequestParam(required = false) MultipartFile[] imagenes,
                                    HttpSession session, RedirectAttributes redirect) {
         try {
-            service.crearPublicacion(requireUsuario(session).getId(), nombre, descripcion, precio, categoriaId, condicion, stock, marca, modelo, anioDesde, anioHasta, imagen);
+            service.crearPublicacion(requireUsuario(session).getId(), nombre, descripcion, precio, categoriaId, condicion, stock, marca, modelo, anioDesde, anioHasta, imagenes);
             redirect.addFlashAttribute("ok", "Publicacion creada correctamente");
         } catch (IllegalArgumentException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
@@ -210,6 +319,19 @@ public class AutoPartesController {
         return "redirect:/publicaciones";
     }
 
+    @PostMapping("/publicaciones/{id}/compatibilidad")
+    public String agregarCompatibilidad(@PathVariable Long id, @RequestParam String marca, @RequestParam String modelo,
+                                        @RequestParam int anioDesde, @RequestParam int anioHasta,
+                                        HttpSession session, RedirectAttributes redirect) {
+        try {
+            service.agregarCompatibilidadAPublicacion(requireUsuario(session).getId(), id, marca, modelo, anioDesde, anioHasta);
+            redirect.addFlashAttribute("ok", "Compatibilidad agregada correctamente");
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/publicaciones";
+    }
+
     @PostMapping("/publicaciones/{id}/pausar")
     public String pausarPublicacion(@PathVariable Long id, RedirectAttributes redirect) {
         service.pausarPublicacion(id);
@@ -220,8 +342,10 @@ public class AutoPartesController {
     @PostMapping("/publicaciones/{id}/eliminar")
     public String eliminarPublicacion(@PathVariable Long id, RedirectAttributes redirect) {
         try {
-            service.eliminarPublicacion(id);
-            redirect.addFlashAttribute("ok", "Publicacion eliminada correctamente");
+            boolean eliminada = service.eliminarPublicacion(id);
+            redirect.addFlashAttribute("ok", eliminada
+                    ? "Publicacion eliminada correctamente"
+                    : "Esta publicación ya tiene pedidos asociados, así que se pausó en lugar de eliminarse para conservar el historial de esos pedidos");
         } catch (IllegalArgumentException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
         }
@@ -243,9 +367,11 @@ public class AutoPartesController {
     @GetMapping("/carrito")
     public String carritoVista(Model model, HttpSession session) {
         Map<Long, CarritoItem> carrito = carrito(session);
+        Usuario usuario = usuarioActual(session);
         model.addAttribute("items", carrito.values());
         model.addAttribute("total", service.totalCarrito(carrito));
-        model.addAttribute("usuario", usuarioActual(session));
+        model.addAttribute("usuario", usuario);
+        agregarContadores(model, usuario);
         return "carrito";
     }
 
@@ -278,14 +404,56 @@ public class AutoPartesController {
         Usuario usuario = requireUsuario(session);
         model.addAttribute("usuario", usuario);
         model.addAttribute("pedidos", service.listarPedidosComprador(usuario.getId()));
+        agregarContadores(model, usuario);
         return "pedidos";
     }
 
     @GetMapping("/pedidos/{id}")
-    public String pedidoDetalle(@PathVariable Long id, Model model, HttpSession session) {
-        model.addAttribute("usuario", requireUsuario(session));
-        model.addAttribute("pedido", service.obtenerPedido(id));
+    public String pedidoDetalle(@PathVariable Long id, Model model, HttpSession session, RedirectAttributes redirect) {
+        Usuario usuario = requireUsuario(session);
+        Pedido pedido = service.obtenerPedido(id);
+        boolean autorizado = pedido.getComprador().getId().equals(usuario.getId())
+                || pedido.getVendedor().getId().equals(usuario.getId())
+                || usuario.esAdministrador();
+        if (!autorizado) {
+            redirect.addFlashAttribute("error", "No tienes acceso a este pedido");
+            return "redirect:/pedidos";
+        }
+        java.util.Set<Long> calificados = pedido.getItems().stream()
+                .map(item -> item.getRepuesto().getId())
+                .filter(repuestoId -> resenaService.yaCalifico(id, repuestoId, usuario.getId()))
+                .collect(java.util.stream.Collectors.toSet());
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("pedido", pedido);
+        model.addAttribute("calificados", calificados);
+        agregarContadores(model, usuario);
         return "pedido-detalle";
+    }
+
+    @PostMapping("/pedidos/{id}/calificar")
+    public String calificarPedido(@PathVariable Long id, @RequestParam Long repuestoId, @RequestParam int estrellas,
+                                  @RequestParam(required = false, defaultValue = "") String comentario,
+                                  HttpSession session, RedirectAttributes redirect) {
+        try {
+            resenaService.calificar(id, repuestoId, requireUsuario(session).getId(), estrellas, comentario);
+            redirect.addFlashAttribute("ok", "Gracias por tu calificación");
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/pedidos/" + id;
+    }
+
+    @PostMapping("/pedidos/{id}/devolucion")
+    public String solicitarDevolucion(@PathVariable Long id, @RequestParam String motivo, @RequestParam String descripcion,
+                                      @RequestParam(required = false, defaultValue = "") String fotoUrl,
+                                      HttpSession session, RedirectAttributes redirect) {
+        try {
+            devolucionService.solicitar(id, requireUsuario(session).getId(), motivo, descripcion, fotoUrl);
+            redirect.addFlashAttribute("ok", "Tu solicitud de devolución fue enviada");
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/pedidos/" + id;
     }
 
     @GetMapping("/vendedor/pedidos")
@@ -297,6 +465,7 @@ public class AutoPartesController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("pedidos", service.listarPedidosVendedor(usuario.getId()));
         model.addAttribute("estados", EstadoPedido.values());
+        agregarContadores(model, usuario);
         return "vendedor-pedidos";
     }
 
@@ -333,5 +502,11 @@ public class AutoPartesController {
         Usuario usuario = usuarioActual(session);
         if (usuario == null) throw new IllegalArgumentException("Debe iniciar sesion");
         return usuario;
+    }
+
+    private void agregarContadores(Model model, Usuario usuario) {
+        Long usuarioId = usuario == null ? null : usuario.getId();
+        model.addAttribute("notificacionesNoLeidas", notificacionService.contarNoLeidas(usuarioId));
+        model.addAttribute("mensajesNoLeidos", mensajeService.contarNoLeidos(usuarioId));
     }
 }

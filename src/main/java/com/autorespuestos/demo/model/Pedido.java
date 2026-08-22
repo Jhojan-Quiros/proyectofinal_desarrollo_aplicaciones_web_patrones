@@ -59,6 +59,9 @@ public class Pedido {
     @Column(name = "motivo_cancelacion")
     private String motivoCancelacion;
 
+    @Column(name = "fecha_entrega")
+    private LocalDateTime fechaEntrega;
+
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<PedidoHistorial> historial = new ArrayList<>();
 
@@ -111,7 +114,19 @@ public class Pedido {
 
     public void setEstado(EstadoPedido estado) {
         this.estado = estado;
+        if (estado == EstadoPedido.ENTREGADO && fechaEntrega == null) {
+            fechaEntrega = LocalDateTime.now();
+        }
         agregarHistorial("Estado actualizado a " + estado);
+    }
+
+    public LocalDateTime getFechaEntrega() {
+        return fechaEntrega;
+    }
+
+    public boolean puedeSolicitarDevolucion() {
+        return estado == EstadoPedido.ENTREGADO && fechaEntrega != null
+                && fechaEntrega.isAfter(LocalDateTime.now().minusDays(7));
     }
 
     public LocalDateTime getFecha() {

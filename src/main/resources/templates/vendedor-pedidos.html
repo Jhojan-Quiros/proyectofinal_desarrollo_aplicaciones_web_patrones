@@ -4,7 +4,14 @@
 <body>
 <div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
 <main class="contenedor">
-  <div class="encabezado-seccion"><h2 class="titulo-seccion">Pedidos recibidos</h2><a class="boton-secundario" th:href="@{/publicaciones}">Mis publicaciones</a></div>
+  <div class="encabezado-seccion">
+    <h2 class="titulo-seccion">Pedidos recibidos</h2>
+    <div class="acciones">
+      <a class="boton-secundario" th:href="@{/vendedor/devoluciones}">Devoluciones</a>
+      <a class="boton-secundario" th:href="@{/vendedor/dashboard}">Mi dashboard</a>
+      <a class="boton-secundario" th:href="@{/publicaciones}">Mis publicaciones</a>
+    </div>
+  </div>
   <table class="tabla">
     <thead><tr><th>Pedido</th><th>Comprador</th><th>Repuestos</th><th>Total</th><th>Estado</th><th>Actualizar</th></tr></thead>
     <tbody>
@@ -13,7 +20,7 @@
       <td th:text="${p.comprador.nombreCompleto + ' · ' + p.comprador.correo}">Comprador</td>
       <td><span th:each="item : ${p.items}" th:text="${item.repuesto.nombre + ' x' + item.cantidad + ' '}">Item</span></td>
       <td th:text="${'₡' + #numbers.formatDecimal(p.total, 0, 'COMMA', 0, 'POINT')}">Total</td>
-      <td th:text="${p.estado}">PENDIENTE</td>
+      <td><span class="estado-badge" th:classappend="${p.estado}" th:text="${p.estado}"></span></td>
       <td>
         <form th:action="@{/vendedor/pedidos/{id}/estado(id=${p.id})}" method="post">
           <div class="campo"><select name="estado"><option>PREPARANDO</option><option>ENVIADO</option><option>CANCELADO</option><option>ENTREGADO</option></select></div>

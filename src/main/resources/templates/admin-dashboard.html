@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Panel de administrador</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor">
+  <div class="encabezado-seccion"><h2 class="titulo-seccion">Panel de administrador</h2></div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="valor" th:text="${categoriasActivas} + ' / ' + ${categoriasTotal}"></div><div class="etiqueta">Categorías activas</div></div>
+    <div class="kpi"><div class="valor" th:text="${reportesPendientes}"></div><div class="etiqueta">Reportes pendientes</div></div>
+    <div class="kpi"><div class="valor" th:text="${reportesTotal}"></div><div class="etiqueta">Reportes totales</div></div>
+    <div class="kpi"><div class="valor" th:text="${devolucionesPendientes}"></div><div class="etiqueta">Devoluciones pendientes</div></div>
+  </div>
+  <br>
+  <div class="dos-columnas">
+    <section class="tarjeta">
+      <h3>Categorías</h3>
+      <p>Crear nuevas categorías del catálogo y desactivar las que ya no se deben usar. Las publicaciones de una categoría desactivada pasan automáticamente a "General".</p>
+      <a class="boton-primario" th:href="@{/admin/categorias}">Gestionar categorías</a>
+    </section>
+    <section class="tarjeta">
+      <h3>Reportes de publicaciones</h3>
+      <p>Revisar publicaciones reportadas por los usuarios y resolverlas: desestimar el reporte, advertir al vendedor o eliminar la publicación.</p>
+      <a class="boton-primario" th:href="@{/admin/reportes}">Revisar reportes</a>
+    </section>
+    <section class="tarjeta">
+      <h3>Devoluciones</h3>
+      <p>Ver solicitudes de devolución pendientes y su detalle.</p>
+      <a class="boton-primario" th:href="@{/admin/devoluciones}">Ver devoluciones</a>
+    </section>
+  </div>
+</main>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

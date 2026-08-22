@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Reportes</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor">
+  <div class="encabezado-seccion">
+    <h2 class="titulo-seccion">Reportes de publicaciones</h2>
+    <div class="acciones">
+      <a class="boton-secundario" th:href="@{/admin}">Panel</a>
+      <a class="boton-secundario" th:href="@{/admin/categorias}">Categorías</a>
+    </div>
+  </div>
+  <div class="mensaje error" th:if="${#lists.isEmpty(reportes)}">No hay reportes registrados</div>
+  <table class="tabla" th:if="${!#lists.isEmpty(reportes)}">
+    <thead><tr><th>Publicación</th><th>Motivo</th><th>Reportado por</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    <tr th:each="r : ${reportes}">
+      <td th:text="${r.repuesto != null ? r.repuesto.nombre : 'Publicación eliminada'}"></td>
+      <td th:text="${r.motivo}"></td>
+      <td th:text="${r.reportante.nombreCompleto}"></td>
+      <td th:text="${#temporals.format(r.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+      <td><span class="estado-badge" th:classappend="${r.estado}" th:text="${r.estado}"></span></td>
+      <td><a class="boton-secundario" th:href="@{/admin/reportes/{id}(id=${r.id})}">Ver</a></td>
+    </tr>
+    </tbody>
+  </table>
+</main>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Mis favoritos</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor">
+  <div class="encabezado-seccion"><h2 class="titulo-seccion">Mis favoritos</h2><a class="boton-secundario" th:href="@{/}">Seguir explorando</a></div>
+  <div class="mensaje error" th:if="${#lists.isEmpty(favoritos)}">Aún no has guardado repuestos en favoritos</div>
+  <div class="grilla-repuestos" th:if="${!#lists.isEmpty(favoritos)}">
+    <article class="tarjeta-repuesto" th:each="fav : ${favoritos}">
+      <a th:if="${fav.repuesto != null}" th:href="@{/repuestos/{id}(id=${fav.repuesto.id})}">
+        <div class="imagen-repuesto">
+          <img th:if="${!#strings.isEmpty(fav.repuesto.imagenPrincipalUrl)}" th:src="${fav.repuesto.imagenPrincipalUrl}" th:alt="${fav.repuesto.nombre}">
+          <span>OEM</span>
+        </div>
+        <div class="cuerpo-tarjeta">
+          <div class="categoria" th:text="${fav.repuesto.categoria.nombre}"></div>
+          <div class="nombre" th:text="${fav.repuesto.nombre}"></div>
+          <div class="precio" th:text="${'₡' + #numbers.formatDecimal(fav.repuesto.precio, 0, 'COMMA', 0, 'POINT')}"></div>
+        </div>
+      </a>
+      <div class="mensaje error" th:if="${fav.repuesto == null}">No disponible</div>
+      <form class="cuerpo-tarjeta acciones" th:action="@{/favoritos/{id}/quitar(id=${fav.id})}" method="post">
+        <button class="boton-peligro" type="submit">Quitar de favoritos</button>
+      </form>
+    </article>
+  </div>
+</main>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

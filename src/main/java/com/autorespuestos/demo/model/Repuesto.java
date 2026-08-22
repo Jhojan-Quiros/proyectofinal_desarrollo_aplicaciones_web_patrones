@@ -47,6 +47,14 @@ public class Repuesto {
     @OneToMany(mappedBy = "repuesto", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<Compatibilidad> compatibilidades = new ArrayList<>();
 
+    @OneToMany(mappedBy = "repuesto", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Calificacion> calificaciones = new ArrayList<>();
+
+    private int vistas = 0;
+
+    @Column(name = "veces_carrito")
+    private int vecesCarrito = 0;
+
     public Repuesto() {
     }
 
@@ -143,5 +151,37 @@ public class Repuesto {
 
     public boolean esCompatible(Vehiculo vehiculo) {
         return vehiculo != null && compatibilidades.stream().anyMatch(c -> c.aplica(vehiculo));
+    }
+
+    public List<Calificacion> getCalificaciones() {
+        return calificaciones;
+    }
+
+    public double getPromedioCalificacion() {
+        return calificaciones.stream().mapToInt(Calificacion::getEstrellas).average().orElse(0);
+    }
+
+    public int getEstrellasRedondeadas() {
+        return Math.round((float) getPromedioCalificacion());
+    }
+
+    public int getCantidadResenas() {
+        return calificaciones.size();
+    }
+
+    public int getVistas() {
+        return vistas;
+    }
+
+    public void setVistas(int vistas) {
+        this.vistas = vistas;
+    }
+
+    public int getVecesCarrito() {
+        return vecesCarrito;
+    }
+
+    public void setVecesCarrito(int vecesCarrito) {
+        this.vecesCarrito = vecesCarrito;
     }
 }

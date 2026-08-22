@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Conversación</title><link rel="stylesheet" th:href="@{/css/autopartes.css}"></head>
+<body>
+<div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
+<main class="contenedor">
+  <div class="encabezado-seccion">
+    <h2 class="titulo-seccion" th:text="${contraparte.nombreCompleto}"></h2>
+    <a class="boton-secundario" th:href="@{/repuestos/{id}(id=${repuesto.id})}" th:text="${'Ver: ' + repuesto.nombre}"></a>
+  </div>
+  <div class="tarjeta">
+    <div th:each="m : ${mensajes}" th:class="${m.remitente.id == usuario.id} ? 'hilo-mensaje propio' : 'hilo-mensaje ajeno'">
+      <span th:text="${m.contenido}"></span>
+      <small th:text="${#temporals.format(m.fecha, 'dd/MM/yyyy HH:mm')}"></small>
+    </div>
+    <div class="mensaje error" th:if="${#lists.isEmpty(mensajes)}">Aún no hay mensajes en esta conversación</div>
+  </div>
+  <br>
+  <form class="tarjeta" th:action="@{/mensajes/{r}/{c}/enviar(r=${repuesto.id}, c=${contraparte.id})}" method="post">
+    <div class="campo"><label>Escribe tu mensaje</label><textarea name="contenido" maxlength="1000" required></textarea></div>
+    <button class="boton-primario" type="submit">Enviar</button>
+  </form>
+</main>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

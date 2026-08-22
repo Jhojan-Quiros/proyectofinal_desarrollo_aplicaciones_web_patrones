@@ -134,6 +134,10 @@ public class Usuario {
         return roles.stream().anyMatch(rol -> UserRole.VENDEDOR.name().equals(rol.getNombre()));
     }
 
+    public boolean esAdministrador() {
+        return roles.stream().anyMatch(rol -> UserRole.ADMINISTRADOR.name().equals(rol.getNombre()));
+    }
+
     public int getIntentosFallidos() {
         return intentosFallidos;
     }

@@ -5,13 +5,31 @@
 <div th:replace="~{fragments :: nav(${usuario})}"></div><div th:replace="~{fragments :: mensajes}"></div>
 <main class="contenedor">
   <div class="tarjeta detalle-grid">
-    <div class="galeria">
-      <img th:if="${!#strings.isEmpty(repuesto.imagenPrincipalUrl)}" th:src="${repuesto.imagenPrincipalUrl}" th:alt="${repuesto.nombre}">
-      <span th:if="${#strings.isEmpty(repuesto.imagenPrincipalUrl)}" th:text="${repuesto.categoria.nombre == 'Frenos' ? 'ABS' : 'OEM'}"></span>
+    <div>
+      <div class="galeria">
+        <img th:if="${!#strings.isEmpty(repuesto.imagenPrincipalUrl)}" th:src="${repuesto.imagenPrincipalUrl}" th:alt="${repuesto.nombre}">
+        <span th:if="${#strings.isEmpty(repuesto.imagenPrincipalUrl)}" th:text="${repuesto.categoria.nombre == 'Frenos' ? 'ABS' : 'OEM'}"></span>
+      </div>
+      <div class="acciones" style="margin-top:10px" th:if="${#lists.size(repuesto.imagenes) > 1}">
+        <img th:each="img : ${repuesto.imagenes}" th:src="${img.urlImagen}" th:alt="${repuesto.nombre}"
+             style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1.5px solid var(--color-borde)">
+      </div>
     </div>
     <section>
-      <div class="categoria" th:text="${repuesto.categoria.nombre}"></div>
+      <div class="encabezado-seccion" style="margin-bottom:6px">
+        <div class="categoria" th:text="${repuesto.categoria.nombre}"></div>
+        <form th:if="${usuario != null}" th:action="@{/repuestos/{id}/favorito(id=${repuesto.id})}" method="post">
+          <button class="boton-favorito" th:classappend="${esFavorito} ? 'activo' : ''" type="submit" th:text="${esFavorito} ? '♥' : '♡'"></button>
+        </form>
+        <a class="boton-favorito" th:if="${usuario == null}" th:href="@{/login}">♡</a>
+      </div>
       <h1 th:text="${repuesto.nombre}"></h1>
+      <p>
+        <span class="estrellas">
+          <span th:each="i : ${#numbers.sequence(1,5)}" th:text="${i <= repuesto.estrellasRedondeadas} ? '★' : '☆'"></span>
+        </span>
+        <span th:text="${#numbers.formatDecimal(repuesto.promedioCalificacion, 1, 1) + ' (' + repuesto.cantidadResenas + ' reseñas)'}"></span>
+      </p>
       <p><strong th:text="${repuesto.condicion}"></strong> · <span th:text="${'Stock: ' + repuesto.stock}"></span></p>
       <div class="precio" th:text="${'₡' + #numbers.formatDecimal(repuesto.precio, 0, 'COMMA', 0, 'POINT')}"></div>
       <p class="compatibilidad" th:if="${vehiculoActivo != null && repuesto.esCompatible(vehiculoActivo)}" th:text="${'Compatible con tu ' + vehiculoActivo.marca + ' ' + vehiculoActivo.modelo + ' ' + vehiculoActivo.anio}"></p>
@@ -24,13 +42,63 @@
         <input type="number" name="cantidad" value="1" min="1" th:max="${repuesto.stock}" style="max-width:100px">
         <button class="boton-primario" type="submit">Agregar al carrito</button>
       </form>
+
       <div class="tarjeta">
         <h3>Vendedor</h3>
-        <p th:text="${repuesto.vendedor.nombreCompleto}"></p>
-        <a class="boton-secundario" th:href="@{/publicaciones}">Ver perfil público</a>
+        <p><a th:href="@{/vendedores/{id}(id=${repuesto.vendedor.id})}" th:text="${repuesto.vendedor.nombreCompleto}" style="font-weight:800;color:var(--color-primario)"></a></p>
+        <p>
+          <span class="estrellas"><span th:each="i : ${#numbers.sequence(1,5)}" th:text="${i <= vendedorEstrellas} ? '★' : '☆'"></span></span>
+          <span th:text="${#numbers.formatDecimal(vendedorPromedio, 1, 1) + ' · ' + vendedorVentas + ' ventas realizadas'}"></span>
+        </p>
+        <div class="acciones">
+          <form th:if="${usuario != null && !usuario.id.equals(repuesto.vendedor.id)}" th:action="@{/repuestos/{id}/contactar(id=${repuesto.id})}" method="post" style="display:contents">
+            <input type="hidden" name="mensaje" value="Hola, estoy interesado en este repuesto.">
+            <button class="boton-secundario" type="submit">Contactar</button>
+          </form>
+          <a class="boton-secundario" th:if="${usuario == null}" th:href="@{/login}">Contactar</a>
+        </div>
+        <h4>Otras publicaciones de este vendedor</h4>
+        <p th:if="${#lists.isEmpty(otrasPublicaciones)}">No tiene otras publicaciones activas</p>
+        <ul>
+          <li th:each="o : ${otrasPublicaciones}"><a th:href="@{/repuestos/{id}(id=${o.id})}" th:text="${o.nombre}"></a></li>
+        </ul>
+      </div>
+
+      <div class="tarjeta">
+        <details>
+          <summary>Reportar publicación</summary>
+          <form th:action="@{/repuestos/{id}/reportar(id=${repuesto.id})}" method="post">
+            <div class="campo">
+              <label>Motivo</label>
+              <select name="motivo">
+                <option>Producto falso</option>
+                <option>Precio incorrecto</option>
+                <option>Contenido inapropiado</option>
+                <option>Otro</option>
+              </select>
+            </div>
+            <div class="campo"><label>Descripción (opcional)</label><textarea name="descripcion"></textarea></div>
+            <button class="boton-peligro" type="submit">Enviar reporte</button>
+          </form>
+        </details>
       </div>
     </section>
   </div>
+
+  <br>
+  <div class="tarjeta">
+    <h3 th:text="${'Reseñas (' + #lists.size(resenas) + ')'}"></h3>
+    <div class="resena" th:each="r : ${resenas}">
+      <span class="estrellas">
+        <span th:each="i : ${#numbers.sequence(1,5)}" th:text="${i <= r.estrellas} ? '★' : '☆'"></span>
+      </span>
+      <strong th:text="${r.comprador.nombreCompleto}"></strong>
+      <small th:text="${#temporals.format(r.fecha, 'dd/MM/yyyy')}"></small>
+      <p th:if="${!#strings.isEmpty(r.comentario)}" th:text="${r.comentario}"></p>
+    </div>
+    <p th:if="${#lists.isEmpty(resenas)}">Este repuesto todavía no tiene reseñas</p>
+  </div>
 </main>
+<div th:replace="~{fragments :: footer}"></div>
 </body>
 </html>

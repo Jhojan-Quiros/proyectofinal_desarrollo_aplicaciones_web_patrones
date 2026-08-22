@@ -10,9 +10,18 @@
     </form>
     <div class="navegacion-acciones">
       <a class="boton-nav" th:href="@{/vehiculos}">Vehículos</a>
+      <a class="boton-nav" th:if="${usuario != null}" th:href="@{/favoritos}">Favoritos</a>
       <a class="boton-nav" th:href="@{/carrito}">Carrito</a>
+      <a class="boton-nav insignia-contador-padre" th:if="${usuario != null}" th:href="@{/mensajes}">Mensajes
+        <span class="insignia-contador" th:if="${mensajesNoLeidos != null && mensajesNoLeidos > 0}" th:text="${mensajesNoLeidos}"></span>
+      </a>
       <a class="boton-nav" th:href="@{/pedidos}">Mis pedidos</a>
-      <a class="boton-publicar" th:if="${usuario != null && usuario.esVendedor()}" th:href="@{/publicaciones}">Publicar</a>
+      <a class="boton-nav insignia-contador-padre" th:if="${usuario != null}" th:href="@{/notificaciones}">Notificaciones
+        <span class="insignia-contador" th:if="${notificacionesNoLeidas != null && notificacionesNoLeidas > 0}" th:text="${notificacionesNoLeidas}"></span>
+      </a>
+      <a class="boton-nav" th:if="${usuario != null && usuario.esVendedor()}" th:href="@{/vendedor/dashboard}">Mi dashboard</a>
+      <a class="boton-admin" th:if="${usuario != null && usuario.esAdministrador()}" th:href="@{/admin}">Panel admin</a>
+      <a class="boton-publicar" th:if="${usuario != null && usuario.esVendedor()}" th:href="@{/publicaciones}">+ Publicar repuesto</a>
       <a class="boton-nav" th:if="${usuario == null}" th:href="@{/login}">Ingresar</a>
       <a class="boton-nav" th:if="${usuario != null}" th:href="@{/perfil}" th:text="${usuario.nombre}">Perfil</a>
       <form th:if="${usuario != null}" th:action="@{/logout}" method="post">
