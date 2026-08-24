@@ -7,12 +7,14 @@
 <main class="contenedor dos-columnas">
   <form class="tarjeta" th:action="@{/login}" method="post">
     <h2 class="titulo-seccion">Iniciar sesión</h2>
+    <input type="hidden" name="redirect" th:if="${redirect != null}" th:value="${redirect}">
     <div class="campo"><label>Correo</label><input type="email" name="correo" required></div>
     <div class="campo"><label>Contraseña</label><input type="password" name="password" required></div>
     <button class="boton-primario" type="submit">Ingresar</button>
   </form>
   <form class="tarjeta" th:action="@{/registro}" method="post">
     <h2 class="titulo-seccion">Crear cuenta</h2>
+    <input type="hidden" name="redirect" th:if="${redirect != null}" th:value="${redirect}">
     <div class="campo"><label>Nombre</label><input name="nombre" required></div>
     <div class="campo"><label>Apellido</label><input name="apellido"></div>
     <div class="campo"><label>Correo</label><input type="email" name="correo" required placeholder="usuario@dominio.com"></div>

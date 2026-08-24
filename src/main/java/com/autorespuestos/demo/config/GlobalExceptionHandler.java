@@ -9,6 +9,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public String manejarError(IllegalArgumentException ex, RedirectAttributes redirect) {
         redirect.addFlashAttribute("error", ex.getMessage());
+        if ("Debe iniciar sesion".equals(ex.getMessage())) {
+            return "redirect:/login";
+        }
         return "redirect:/";
     }
 }

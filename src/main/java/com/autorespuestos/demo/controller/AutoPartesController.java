@@ -21,8 +21,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.util.UriUtils;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -77,19 +79,22 @@ public class AutoPartesController {
     }
 
     @GetMapping("/login")
-    public String login() {
+    public String login(@RequestParam(required = false) String redirect, Model model) {
+        model.addAttribute("redirect", redirect);
         return "login";
     }
 
     @PostMapping("/login")
-    public String loginPost(@RequestParam String correo, @RequestParam String password, HttpSession session, RedirectAttributes redirect) {
+    public String loginPost(@RequestParam String correo, @RequestParam String password,
+                            @RequestParam(required = false) String redirect,
+                            HttpSession session, RedirectAttributes redirectAttrs) {
         try {
             session.setAttribute("usuarioId", service.iniciarSesion(correo, password).getId());
-            redirect.addFlashAttribute("ok", "Sesion iniciada correctamente");
-            return "redirect:/";
+            redirectAttrs.addFlashAttribute("ok", "Sesion iniciada correctamente");
+            return "redirect:" + destinoSeguro(redirect);
         } catch (IllegalArgumentException ex) {
-            redirect.addFlashAttribute("error", ex.getMessage());
-            return "redirect:/login";
+            redirectAttrs.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/login" + parametroRedirect(redirect);
         }
     }
 
@@ -97,14 +102,15 @@ public class AutoPartesController {
     public String registro(@RequestParam String nombre, @RequestParam(defaultValue = "") String apellido,
                            @RequestParam String correo, @RequestParam String password,
                            @RequestParam(defaultValue = "false") boolean vendedor,
-                           HttpSession session, RedirectAttributes redirect) {
+                           @RequestParam(required = false) String redirect,
+                           HttpSession session, RedirectAttributes redirectAttrs) {
         try {
             session.setAttribute("usuarioId", service.registrar(nombre, apellido, correo, password, vendedor).getId());
-            redirect.addFlashAttribute("ok", "Usuario registrado correctamente");
-            return "redirect:/";
+            redirectAttrs.addFlashAttribute("ok", "Usuario registrado correctamente");
+            return "redirect:" + destinoSeguro(redirect);
         } catch (IllegalArgumentException ex) {
-            redirect.addFlashAttribute("error", ex.getMessage());
-            return "redirect:/login";
+            redirectAttrs.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/login" + parametroRedirect(redirect);
         }
     }
 
@@ -502,6 +508,19 @@ public class AutoPartesController {
         Usuario usuario = usuarioActual(session);
         if (usuario == null) throw new IllegalArgumentException("Debe iniciar sesion");
         return usuario;
+    }
+
+    private String destinoSeguro(String redirect) {
+        if (redirect == null || redirect.isBlank() || !redirect.startsWith("/")
+                || redirect.startsWith("//") || redirect.contains("://")) {
+            return "/";
+        }
+        return redirect;
+    }
+
+    private String parametroRedirect(String redirect) {
+        if (redirect == null || redirect.isBlank()) return "";
+        return "?redirect=" + UriUtils.encode(redirect, StandardCharsets.UTF_8);
     }
 
     private void agregarContadores(Model model, Usuario usuario) {
